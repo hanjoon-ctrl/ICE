@@ -7,7 +7,7 @@ services:
     plan: free
     region: singapore          # 한국에서 가까운 리전 (오류가 나면 이 줄을 지우면 기본 리전으로 배포됩니다)
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120 --access-logfile -
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180 --access-logfile -
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
@@ -19,5 +19,7 @@ services:
         sync: false            # (선택) Gemini 대신/함께 사용
       - key: GEMINI_MODEL
         value: gemini-2.5-flash
+      - key: GEMINI_IMAGE_MODEL
+        sync: false            # (선택) 비워두면 지원 이미지 모델을 순차 시도
       - key: RATE_LIMIT_PER_HOUR
         value: "30"
