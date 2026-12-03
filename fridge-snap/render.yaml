@@ -1,0 +1,23 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# GitHub에 이 폴더를 올린 뒤 Render에서 New > Blueprint로 저장소를 고르면 한 번에 배포됩니다.
+services:
+  - type: web
+    name: fridge-snap
+    runtime: python
+    plan: free
+    region: singapore          # 한국에서 가까운 리전 (오류가 나면 이 줄을 지우면 기본 리전으로 배포됩니다)
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120 --access-logfile -
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      - key: GEMINI_API_KEY
+        sync: false            # 배포 시 Render 화면에서 직접 입력
+      - key: OPENAI_API_KEY
+        sync: false            # (선택) Gemini 대신/함께 사용
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: RATE_LIMIT_PER_HOUR
+        value: "30"

@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="description" content="냉장고를 찍으면 품목·개수·유통기한을 자동으로 정리해 주는 앱">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="냉장고 스냅">
+<title>냉장고 스냅</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%8A%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#eef3f5;
+    --card:#ffffff;
+    --ink:#0f172a;
+    --muted:#64748b;
+    --line:#e5ebef;
+    --brand:#0d9488;
+    --brand-dark:#0f766e;
+    --brand-soft:#e6f7f4;
+    --red:#e11d48;
+    --red-soft:#ffe4e9;
+    --orange:#d97706;
+    --orange-soft:#fff1dc;
+    --green:#059669;
+    --green-soft:#e3f8ee;
+    --shadow:0 8px 24px rgba(15,23,42,.06);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #d9f2ee 0%, rgba(217,242,238,0) 60%),
+      var(--bg);
+    color:var(--ink);
+    min-height:100vh;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:520px;margin:0 auto;
+    padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+  }
+
+  /* header */
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 18px}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand .logo{font-size:30px;line-height:1}
+  .brand h1{font-size:21px;margin:0;letter-spacing:-.4px}
+  .brand p{margin:1px 0 0;font-size:12px;color:var(--muted);letter-spacing:-.2px}
+  .pill{
+    flex:none;display:inline-flex;align-items:center;gap:5px;
+    font-size:11px;font-weight:600;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:5px 9px;white-space:nowrap;
+  }
+  .pill i{width:6px;height:6px;border-radius:50%;background:#cbd5e1;display:block}
+  .pill.ok{color:var(--green);border-color:#c9eeda;background:#f4fdf8}
+  .pill.ok i{background:var(--green)}
+  .pill.demo{color:var(--orange);border-color:#f5e0bd;background:#fffaef}
+  .pill.demo i{background:var(--orange)}
+
+  .banner{
+    background:#fffaef;border:1px solid #f3e2c2;color:#8a5b09;
+    font-size:12.5px;line-height:1.5;border-radius:14px;padding:11px 13px;margin-bottom:12px;
+  }
+  .banner b{font-weight:700}
+
+  /* capture */
+  .capture{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:14px;display:flex;flex-direction:column;gap:9px;
+  }
+  .btn{
+    border:0;border-radius:14px;cursor:pointer;font-family:inherit;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    transition:transform .08s ease, filter .15s ease;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-camera{
+    height:62px;font-size:18px;color:#fff;letter-spacing:-.3px;
+    background:linear-gradient(180deg,#14b8a6,var(--brand-dark));
+    box-shadow:0 8px 18px rgba(15,118,110,.28);
+  }
+  .btn-album{height:48px;font-size:15px;color:var(--brand-dark);background:var(--brand-soft)}
+  .hint{margin:2px 0 0;text-align:center;font-size:11.5px;color:var(--muted)}
+
+  /* summary */
+  .summary{
+    display:flex;align-items:baseline;gap:7px;margin:20px 3px 9px;
+    font-size:13px;color:var(--muted);
+  }
+  .summary strong{font-size:16px;color:var(--ink);letter-spacing:-.3px}
+  .summary .dot{color:#c2ccd4}
+  .summary .urgent{color:var(--orange);font-weight:700}
+  .summary .calm{color:var(--green);font-weight:700}
+
+  /* list */
+  .list{
+    list-style:none;margin:0;padding:0;background:var(--card);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;
+  }
+  .list:empty{display:none}
+  .row{display:flex;align-items:center;gap:11px;padding:12px 12px 12px 14px;border-top:1px solid var(--line)}
+  .row:first-child{border-top:0}
+  .row-emoji{font-size:24px;line-height:1;flex:none;width:28px;text-align:center}
+  .row-info{
+    flex:1;min-width:0;border:0;background:none;padding:0;text-align:left;cursor:pointer;font-family:inherit;
+  }
+  .row-name{
+    display:block;font-size:15.5px;font-weight:600;letter-spacing:-.3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .row-meta{display:flex;align-items:center;gap:6px;margin-top:3px}
+  .badge{
+    font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;letter-spacing:-.1px;
+    flex:none;
+  }
+  .badge.red{color:var(--red);background:var(--red-soft)}
+  .badge.orange{color:var(--orange);background:var(--orange-soft)}
+  .badge.green{color:var(--green);background:var(--green-soft)}
+  .badge.gray{color:var(--muted);background:#f1f5f9}
+  .row-date{font-size:11.5px;color:var(--muted)}
+  .stepper{display:flex;align-items:center;gap:0;flex:none;background:#f4f7f9;border-radius:10px;padding:2px}
+  .stepper button{
+    width:30px;height:30px;border:0;background:transparent;border-radius:8px;cursor:pointer;
+    font-size:17px;font-weight:700;color:var(--brand-dark);line-height:1;font-family:inherit;
+  }
+  .stepper button:active{background:#e2ecef}
+  .stepper .qty{min-width:24px;text-align:center;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+  .stepper .unit{font-size:11px;color:var(--muted);font-weight:600;padding-right:4px}
+
+  .empty{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:30px 22px;text-align:center;
+  }
+  .empty .big{font-size:38px;line-height:1;display:block;margin-bottom:10px}
+  .empty b{display:block;font-size:15px;margin-bottom:4px;letter-spacing:-.3px}
+  .empty span{font-size:12.5px;color:var(--muted)}
+
+  /* add */
+  .btn-add{
+    margin-top:12px;width:100%;height:46px;border:1px dashed #c9d6dd;background:rgba(255,255,255,.6);
+    color:var(--muted);font-weight:700;font-size:14px;border-radius:14px;cursor:pointer;font-family:inherit;
+  }
+  .btn-add:active{background:#fff}
+  .addform{
+    margin-top:10px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .addform .line{display:flex;gap:8px}
+  .field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+  .field label{font-size:11px;font-weight:700;color:var(--muted);padding-left:2px}
+  .field input{
+    height:42px;border:1px solid var(--line);border-radius:11px;padding:0 11px;font-size:15px;
+    font-family:inherit;color:var(--ink);background:#fbfcfd;width:100%;
+  }
+  .field input:focus{outline:2px solid #b7e6e0;border-color:var(--brand)}
+  .addform .actions{display:flex;gap:8px;margin-top:2px}
+  .btn-ghost{background:#f1f5f7;color:var(--muted);height:44px;font-size:14px}
+  .btn-primary{background:var(--brand);color:#fff;height:44px;font-size:15px;box-shadow:0 6px 14px rgba(13,148,136,.24)}
+
+  footer{margin:26px 4px 0;text-align:center;font-size:11px;color:#8fa0ac;line-height:1.6}
+
+  /* toast */
+  .toast{
+    position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:rgba(15,23,42,.92);color:#fff;font-size:13px;font-weight:600;
+    padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.22s ease;
+    max-width:88vw;text-align:center;z-index:90;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* loading */
+  .loading{
+    position:fixed;inset:0;z-index:80;background:rgba(10,20,25,.55);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:24px;
+  }
+  .loading-card{
+    background:#fff;border-radius:22px;padding:18px 18px 20px;width:100%;max-width:320px;text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.3);
+  }
+  .loading-photo{
+    width:100%;height:140px;border-radius:14px;overflow:hidden;background:#eef3f5;margin-bottom:16px;
+  }
+  .loading-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .spinner{
+    width:34px;height:34px;border-radius:50%;margin:0 auto 12px;
+    border:3px solid #d9eeeb;border-top-color:var(--brand);animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading-text{font-size:14.5px;font-weight:700;margin:0;letter-spacing:-.3px}
+  .loading-sub{font-size:12px;color:var(--muted);margin:5px 0 0;min-height:17px}
+  .loading-time{font-size:11px;color:#a3b1bb;margin:8px 0 0;font-variant-numeric:tabular-nums}
+
+  /* sheet */
+  .sheet-wrap{position:fixed;inset:0;z-index:85;display:flex;align-items:flex-end;justify-content:center}
+  .backdrop{position:absolute;inset:0;background:rgba(10,20,25,.5);backdrop-filter:blur(2px)}
+  .sheet{
+    position:relative;width:100%;max-width:520px;background:#f6f9fa;border-radius:22px 22px 0 0;
+    max-height:88vh;display:flex;flex-direction:column;
+    animation:up .24s cubic-bezier(.2,.8,.3,1);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  @keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  .sheet-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:16px 16px 6px;
+  }
+  .sheet-head h2{font-size:17px;margin:0;letter-spacing:-.4px}
+  .sheet-head .x{
+    width:32px;height:32px;border-radius:50%;border:0;background:#e8eef1;color:#64748b;
+    font-size:14px;cursor:pointer;font-family:inherit;flex:none;
+  }
+  .sheet-sub{margin:0;padding:0 16px 10px;font-size:12px;color:var(--muted)}
+  .review-list{
+    list-style:none;margin:0;padding:0 12px;overflow-y:auto;flex:1;overscroll-behavior:contain;
+    display:flex;flex-direction:column;gap:8px;padding-bottom:8px;
+  }
+  .rv{
+    background:#fff;border-radius:14px;padding:10px 10px 10px 8px;display:flex;gap:8px;align-items:flex-start;
+    box-shadow:0 2px 8px rgba(15,23,42,.04);
+  }
+  .rv.off{opacity:.45}
+  .chk{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .chk input{width:19px;height:19px;accent-color:var(--brand);margin:0;cursor:pointer}
+  .rv-emoji{flex:none;font-size:21px;line-height:1;margin-top:2px;width:24px;text-align:center}
+  .rv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .rv-name{
+    border:0;background:transparent;padding:0;font-size:15px;font-weight:700;color:var(--ink);
+    font-family:inherit;width:100%;letter-spacing:-.3px;
+  }
+  .rv-name:focus{outline:0;border-bottom:1.5px solid var(--brand)}
+  .rv-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .rv-line .stepper{background:#f1f6f7;padding:1px}
+  .rv-line .stepper button{width:26px;height:26px;font-size:15px}
+  .rv-date{
+    border:1px solid var(--line);border-radius:8px;height:30px;padding:0 6px;font-size:12.5px;
+    font-family:inherit;color:#334155;background:#fbfcfd;min-width:0;
+  }
+  .rv-date:focus{outline:1.5px solid #b7e6e0}
+  .rv-dday{font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+  .rv-note{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rv-del{
+    flex:none;width:28px;height:28px;border-radius:8px;border:0;background:#fdf1f3;color:#e11d48;
+    font-size:13px;cursor:pointer;margin-top:2px;font-family:inherit;
+  }
+  .sheet-foot{
+    display:flex;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom));background:#f6f9fa;
+    border-top:1px solid #e8eef1;
+  }
+  .sheet-foot .btn-primary{flex:1;height:52px;font-size:16px;border-radius:14px}
+  .sheet-foot .btn-danger{
+    flex:none;padding:0 16px;height:52px;border-radius:14px;border:0;background:#fdf1f3;color:var(--red);
+    font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;
+  }
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="logo">🧊</span>
+      <div>
+        <h1>냉장고 스냅</h1>
+        <p>찍으면 정리 끝 · 품목 · 개수 · 유통기한</p>
+      </div>
+    </div>
+    <span class="pill" id="statusPill"><i></i><span>확인 중</span></span>
+  </header>
+
+  <div class="banner" id="demoBanner" hidden></div>
+
+  <section class="capture">
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+    <input id="albumInput" type="file" accept="image/*" hidden>
+    <button class="btn btn-camera" id="cameraBtn" type="button">📸 카메라로 찍기</button>
+    <button class="btn btn-album" id="albumBtn" type="button">🖼️ 앨범에서 고르기</button>
+    <p class="hint">찍은 사진은 분석 후 바로 버려지고 서버에 저장되지 않아요</p>
+  </section>
+
+  <div class="summary" id="summary" hidden>
+    <strong>총 <span id="sumCount">0</span>종</strong>
+    <span class="dot">·</span>
+    <span id="sumUrgent" class="calm">임박 0개</span>
+  </div>
+
+  <ul class="list" id="list"></ul>
+
+  <div class="empty" id="empty">
+    <span class="big">🧊</span>
+    <b>냉장고를 한 장 찍어보세요</b>
+    <span>품목·개수·유통기한을 자동으로 정리해 드려요</span>
+  </div>
+
+  <button class="btn-add" id="addToggle" type="button">＋ 직접 추가</button>
+
+  <form class="addform" id="addForm" hidden autocomplete="off">
+    <div class="line">
+      <div class="field" style="flex:2">
+        <label for="addName">품목명</label>
+        <input id="addName" type="text" placeholder="예: 우유" maxlength="30" required>
+      </div>
+      <div class="field" style="flex:1">
+        <label for="addQty">개수</label>
+        <input id="addQty" type="number" inputmode="numeric" min="1" max="999" value="1">
+      </div>
+    </div>
+    <div class="field">
+      <label for="addExpiry">유통기한 (선택)</label>
+      <input id="addExpiry" type="date">
+    </div>
+    <div class="actions">
+      <button class="btn btn-ghost" type="button" id="addCancel" style="flex:1">취소</button>
+      <button class="btn btn-primary" type="submit" style="flex:2">추가하기</button>
+    </div>
+  </form>
+
+  <footer>
+    사진 분석: Gemini / OpenAI Vision · 목록은 이 기기 브라우저에만 저장돼요
+  </footer>
+</div>
+
+<!-- 분석 로딩 -->
+<div class="loading" id="loading" hidden>
+  <div class="loading-card">
+    <div class="loading-photo"><img id="loadingImg" alt="냉장고 사진"></div>
+    <div class="spinner"></div>
+    <p class="loading-text" id="loadingText">AI가 냉장고를 살펴보는 중…</p>
+    <p class="loading-sub" id="loadingSub">품목과 유통기한을 읽고 있어요</p>
+    <p class="loading-time" id="loadingTime">0.0초</p>
+  </div>
+</div>
+
+<!-- 분석 결과 / 항목 수정 시트 -->
+<div class="sheet-wrap" id="review" hidden>
+  <div class="backdrop" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+    <div class="sheet-head">
+      <h2 id="reviewTitle">분석 결과</h2>
+      <button class="x" type="button" data-close aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-sub" id="reviewSub"></p>
+    <ul class="review-list" id="reviewList"></ul>
+    <div class="sheet-foot">
+      <button class="btn btn-danger hidden" type="button" id="reviewDelete">삭제</button>
+      <button class="btn btn-primary" type="button" id="reviewSave">목록에 추가</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LS_KEY = 'fridge-snap.items.v1';
+  var DAY = 86400000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var listEl = $('list');
+  var emptyEl = $('empty');
+  var summaryEl = $('summary');
+
+  var state = { items: [] };
+  var review = { items: [], mode: 'add', editId: null };
+
+  /* ---------------- 저장/로드 ---------------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS_KEY);
+      if (!raw) return [];
+      var parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(function (it) {
+        return it && typeof it.name === 'string';
+      }).map(function (it) {
+        return {
+          id: it.id || uid(),
+          name: String(it.name).slice(0, 40),
+          emoji: it.emoji || '🧊',
+          qty: Math.max(1, parseInt(it.qty, 10) || 1),
+          unit: it.unit || '개',
+          expiry: /^\d{4}-\d{2}-\d{2}$/.test(it.expiry || '') ? it.expiry : null,
+          note: it.note || ''
+        };
+      });
+    } catch (e) { return []; }
+  }
+
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state.items)); } catch (e) {}
+  }
+
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  /* ---------------- 날짜 ---------------- */
+  function todayMidnight() {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+  function parseISO(iso) {
+    if (!iso) return null;
+    var p = iso.split('-');
+    if (p.length !== 3) return null;
+    var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function daysLeft(iso) {
+    var d = parseISO(iso);
+    if (!d) return null;
+    return Math.round((d.getTime() - todayMidnight().getTime()) / DAY);
+  }
+  function badgeFor(iso) {    var d = daysLeft(iso);
+    if (d === null) return { cls: 'gray', text: '기한 없음' };
+    if (d < 0) return { cls: 'red', text: 'D+' + Math.abs(d) };
+    if (d === 0) return { cls: 'red', text: 'D-DAY' };
+    if (d <= 3) return { cls: 'orange', text: 'D-' + d };
+    return { cls: 'green', text: 'D-' + d };
+  }
+  function shortDate(iso) {
+    var d = parseISO(iso);
+    if (!d) return '';
+    return (d.getMonth() + 1) + '.' + ('0' + d.getDate()).slice(-2);
+  }
+
+  /* 이름으로 이모지 고르기 (수정·직접 추가 때 사용) */
+  var EMOJI_RULES = [
+    [/우유/, '🥛'], [/계란|달걀/, '🥚'], [/치즈/, '🧀'], [/버터/, '🧈'], [/요거트|요구르트|요플레/, '🍶'],
+    [/삼겹살|목살|돼지고기|소고기|한우|고기|불고기/, '🥩'], [/닭/, '🍗'], [/생선|고등어|연어|참치|갈치/, '🐟'],
+    [/새우|조개|오징어|해물/, '🦐'], [/두부/, '🍲'], [/김치|장아찌|반찬/, '🫙'], [/대파|쪽파|실파/, '🌿'],
+    [/상추|깻잎|시금치|배추|채소|나물|양배추/, '🥬'], [/당근/, '🥕'], [/토마토/, '🍅'], [/버섯/, '🍄'],
+    [/오이/, '🥒'], [/양파|마늘|감자|고구마/, '🧅'], [/사과/, '🍎'], [/바나나/, '🍌'], [/딸기/, '🍓'],
+    [/포도/, '🍇'], [/귤|오렌지|레몬/, '🍊'], [/수박|참외|멜론/, '🍉'], [/빵/, '🍞'], [/떡/, '🍡'],
+    [/밥|쌀/, '🍚'], [/라면|국수|면/, '🍜'], [/만두/, '🥟'], [/햄|소시지/, '🌭'], [/베이컨/, '🥓'],
+    [/맥주|소주|막걸리|와인/, '🍺'], [/주스|음료|콜라|사이다|커피/, '🥤'], [/간장|고추장|된장|소스|양념|참기름|식용유/, '🧂']
+  ];
+  function emojiFor(name) {
+    for (var i = 0; i < EMOJI_RULES.length; i++) {
+      if (EMOJI_RULES[i][0].test(name)) return EMOJI_RULES[i][1];
+    }
+    return '🧊';
+  }
+
+  /* ---------------- 렌더 ---------------- */
+  function sortedItems() {
+    return state.items.slice().sort(function (a, b) {
+      var da = a.expiry ? parseISO(a.expiry).getTime() : Infinity;
+      var db = b.expiry ? parseISO(b.expiry).getTime() : Infinity;
+      if (da !== db) return da - db;
+      return a.name.localeCompare(b.name, 'ko');
+    });
+  }
+
+  function render() {
+    var items = sortedItems();
+    listEl.innerHTML = '';
+
+    var urgent = 0;
+    items.forEach(function (it) {
+      var d = daysLeft(it.expiry);
+      if (d !== null && d <= 3) urgent++;
+
+      var li = document.createElement('li');
+      li.className = 'row';
+      li.dataset.id = it.id;
+
+      var emoji = document.createElement('span');
+      emoji.className = 'row-emoji';
+      emoji.textContent = it.emoji || '🧊';
+
+      var info = document.createElement('button');
+      info.type = 'button';
+      info.className = 'row-info';
+      info.dataset.edit = '1';
+
+      var name = document.createElement('span');
+      name.className = 'row-name';
+      name.textContent = it.name;
+      info.appendChild(name);
+
+      var meta = document.createElement('span');
+      meta.className = 'row-meta';
+      var b = badgeFor(it.expiry);
+      var badge = document.createElement('span');
+      badge.className = 'badge ' + b.cls;
+      badge.textContent = b.text;
+      meta.appendChild(badge);
+      if (it.expiry) {
+        var dt = document.createElement('span');
+        dt.className = 'row-date';
+        dt.textContent = shortDate(it.expiry);
+        meta.appendChild(dt);
+      }
+      info.appendChild(meta);
+
+      var stepper = document.createElement('div');
+      stepper.className = 'stepper';
+      var minus = document.createElement('button');
+      minus.type = 'button';
+      minus.dataset.step = '-1';
+      minus.setAttribute('aria-label', it.name + ' 개수 줄이기');
+      minus.textContent = '−';
+      var qty = document.createElement('span');
+      qty.className = 'qty';
+      qty.textContent = it.qty;
+      var unit = document.createElement('span');
+      unit.className = 'unit';
+      unit.textContent = it.unit;
+      var plus = document.createElement('button');
+      plus.type = 'button';
+      plus.dataset.step = '1';
+      plus.setAttribute('aria-label', it.name + ' 개수 늘리기');
+      plus.textContent = '+';
+      stepper.appendChild(minus);
+      stepper.appendChild(qty);
+      stepper.appendChild(unit);
+      stepper.appendChild(plus);
+
+      li.appendChild(emoji);
+      li.appendChild(info);
+      li.appendChild(stepper);
+      listEl.appendChild(li);
+    });
+
+    var has = items.length > 0;
+    summaryEl.hidden = !has;
+    emptyEl.classList.toggle('hidden', has);
+    $('sumCount').textContent = items.length;
+    var urgentEl = $('sumUrgent');
+    urgentEl.textContent = '임박 ' + urgent + '개';
+    urgentEl.className = urgent > 0 ? 'urgent' : 'calm';
+    save();
+  }
+
+  /* ---------------- 토스트 ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------------- 상태 배지 ---------------- */
+  function setStatus(kind, text) {
+    var pill = $('statusPill');
+    pill.className = 'pill' + (kind ? ' ' + kind : '');
+    pill.querySelector('span').textContent = text;
+  }
+
+  function checkHealth() {
+    fetch('/api/health', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (h) {
+        if (h && h.demo) {
+          setStatus('demo', '데모 모드');
+          var b = $('demoBanner');
+          b.hidden = false;
+          b.innerHTML = '<b>데모 모드</b> — 아직 AI 키가 없어 예시 품목이 나와요. 배포 후 <b>GEMINI_API_KEY</b>를 넣으면 사진을 실제로 읽습니다.';
+        } else if (h && h.ok) {
+          var label = h.provider === 'gemini' ? 'Gemini' : (h.provider === 'openai' ? 'OpenAI' : 'AI');
+          setStatus('ok', label + ' 연결됨');
+          $('demoBanner').hidden = true;
+        } else {
+          setStatus('', '연결 확인 필요');
+        }
+      })
+      .catch(function () { setStatus('', '오프라인'); });
+  }
+
+  /* ---------------- 이미지 축소 ---------------- */
+  function downscale(file, maxSide, quality) {
+    return new Promise(function (resolve) {
+      if (!/^image\//.test(file.type || '')) { resolve(file); return; }
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight;
+          var scale = Math.min(1, maxSide / Math.max(w, h));
+          if (scale >= 1 && file.size < 1500000) { URL.revokeObjectURL(url); resolve(file); return; }
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * scale));
+          c.height = Math.max(1, Math.round(h * scale));
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (blob) {
+            URL.revokeObjectURL(url);
+            resolve(blob || file);
+          }, 'image/jpeg', quality || 0.85);
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          resolve(file);
+        }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+
+  /* ---------------- 분석 ---------------- */
+  var tips = [
+    '품목과 유통기한을 읽고 있어요',
+    '포장 라벨의 날짜를 확인하는 중이에요',
+    '개수를 세고 있어요',
+    '거의 다 됐어요'
+  ];
+  var loadingTimer = null, tipTimer = null;
+
+  function showLoading(previewUrl) {
+    $('loadingImg').src = previewUrl || '';
+    $('loading').hidden = false;
+    var t0 = Date.now();
+    $('loadingTime').textContent = '0.0초';
+    var i = 0;
+    $('loadingSub').textContent = tips[0];
+    loadingTimer = setInterval(function () {
+      $('loadingTime').textContent = ((Date.now() - t0) / 1000).toFixed(1) + '초';
+    }, 100);
+    tipTimer = setInterval(function () {
+      i = (i + 1) % tips.length;
+      $('loadingSub').textContent = tips[i];
+    }, 3200);
+  }
+
+  function hideLoading() {
+    $('loading').hidden = true;
+    clearInterval(loadingTimer);
+    clearInterval(tipTimer);
+  }
+
+  function handleFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || '')) { toast('사진 파일만 올릴 수 있어요'); return; }
+
+    downscale(file, 1600, 0.85).then(function (blob) {
+      var preview = URL.createObjectURL(blob);
+      showLoading(preview);
+      var fd = new FormData();
+      fd.append('image', blob, 'fridge.jpg');
+
+      fetch('/api/analyze', { method: 'POST', body: fd })
+        .then(function (r) {
+          return r.json().catch(function () {
+            return { ok: false, error: '서버 응답을 읽지 못했어요 (' + r.status + ')' };
+          }).then(function (data) { return { ok: r.ok, data: data }; });
+        })
+        .then(function (res) {
+          hideLoading();
+          var data = res.data || {};
+          if (!res.ok || !data.ok) {
+            toast(data.error || '분석에 실패했어요. 다시 시도해 주세요.');
+            return;
+          }
+          if (data.demo) {
+            $('demoBanner').hidden = false;
+            $('demoBanner').innerHTML = '<b>데모 모드</b> — ' + (data.notice || '예시 품목이 표시돼요.');
+            setStatus('demo', '데모 모드');
+          } else {
+            $('demoBanner').hidden = true;
+            setStatus('ok', (data.provider === 'gemini' ? 'Gemini' : 'OpenAI') + ' 연결됨');
+          }
+          var items = (data.items || []).map(function (it) {
+            return {
+              id: uid(),
+              name: it.name,
+              emoji: it.emoji || '🧊',
+              qty: it.qty || 1,
+              unit: it.unit || '개',
+              expiry: it.expiry || null,
+              note: it.confidence_note || '',
+              include: true
+            };
+          });
+          if (!items.length) {
+            toast('품목을 찾지 못했어요. 조명 밝은 곳에서 다시 찍어보세요.');
+            return;
+          }
+          openReview(items, 'add', data);
+        })
+        .catch(function () {
+          hideLoading();
+          toast('네트워크 오류가 났어요. 연결을 확인하고 다시 시도해 주세요.');
+        })
+        .finally(function () { setTimeout(function () { URL.revokeObjectURL(preview); }, 1000); });
+    });
+  }
+
+  /* ---------------- 리뷰 시트 ---------------- */
+  function openReview(items, mode, meta) {
+    review.items = items;
+    review.mode = mode || 'add';
+    if (review.mode !== 'edit') review.editId = null;
+    var title = $('reviewTitle');
+    var sub = $('reviewSub');
+    var saveBtn = $('reviewSave');
+
+    if (review.mode === 'edit') {
+      title.textContent = '항목 수정';
+      sub.textContent = '이름·개수·유통기한을 고칠 수 있어요';
+      saveBtn.textContent = '저장';
+    } else {
+      title.textContent = '분석 결과';
+      var n = items.length;
+      sub.textContent = 'AI가 찾은 ' + n + '개 — 빼고 싶은 건 체크를 풀고, 틀린 건 고쳐주세요';
+      saveBtn.textContent = n + '개 목록에 추가';
+    }
+    $('reviewDelete').classList.toggle('hidden', review.mode !== 'edit');
+    renderReview();
+    $('review').hidden = false;
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeReview() {
+    $('review').hidden = true;
+    document.body.style.overflow = '';
+    review.items = [];
+  }
+
+  function renderReview() {
+    var list = $('reviewList');
+    list.innerHTML = '';
+    review.items.forEach(function (it) {
+      var li = document.createElement('li');
+      li.className = 'rv' + (it.include ? '' : ' off');
+      li.dataset.id = it.id;
+
+      var chkLabel = document.createElement('label');
+      chkLabel.className = 'chk';
+      var chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = it.include;
+      chk.dataset.role = 'include';
+      chkLabel.appendChild(chk);
+
+      var emoji = document.createElement('span');
+      emoji.className = 'rv-emoji';
+      emoji.textContent = it.emoji || '🧊';
+
+      var main = document.createElement('div');
+      main.className = 'rv-main';
+
+      var nameInput = document.createElement('input');
+      nameInput.className = 'rv-name';
+      nameInput.value = it.name;
+      nameInput.maxLength = 40;
+      nameInput.dataset.role = 'name';
+      main.appendChild(nameInput);
+
+      var line = document.createElement('div');
+      line.className = 'rv-line';
+
+      var stepper = document.createElement('div');
+      stepper.className = 'stepper';
+      var minus = document.createElement('button');
+      minus.type = 'button'; minus.dataset.step = '-1'; minus.textContent = '−';
+      var qty = document.createElement('span');
+      qty.className = 'qty'; qty.textContent = it.qty;
+      var unit = document.createElement('span');
+      unit.className = 'unit'; unit.textContent = it.unit;
+      var plus = document.createElement('button');
+      plus.type = 'button'; plus.dataset.step = '1'; plus.textContent = '+';
+      stepper.appendChild(minus); stepper.appendChild(qty); stepper.appendChild(unit); stepper.appendChild(plus);
+
+      var date = document.createElement('input');
+      date.type = 'date';
+      date.className = 'rv-date';
+      date.value = it.expiry || '';
+      date.dataset.role = 'expiry';
+
+      line.appendChild(stepper);
+      line.appendChild(date);
+      main.appendChild(line);
+
+      var noteLine = document.createElement('p');
+      noteLine.className = 'rv-note';
+      var b = badgeFor(it.expiry);
+      var dd = document.createElement('span');
+      dd.className = 'rv-dday badge ' + b.cls;
+      dd.textContent = b.text;
+      noteLine.appendChild(dd);
+      if (it.note) {
+        var noteText = document.createElement('span');
+        noteText.textContent = it.note;
+        noteLine.appendChild(noteText);
+      }
+      main.appendChild(noteLine);
+
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'rv-del';
+      del.dataset.del = '1';
+      del.textContent = '✕';
+      del.setAttribute('aria-label', it.name + ' 빼기');
+
+      li.appendChild(chkLabel);
+      li.appendChild(emoji);
+      li.appendChild(main);
+      if (review.mode === 'add') li.appendChild(del);
+      list.appendChild(li);
+    });
+  }
+
+  function findReview(id) {
+    for (var i = 0; i < review.items.length; i++) if (review.items[i].id === id) return review.items[i];
+    return null;
+  }
+
+  function updateDday(li, it) {
+    var dd = li.querySelector('.rv-dday');
+    var b = badgeFor(it.expiry);
+    dd.className = 'rv-dday badge ' + b.cls;
+    dd.textContent = b.text;
+  }
+
+  /* 리뷰 시트 이벤트 */
+  $('review').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.hasAttribute('data-close')) { closeReview(); return; }
+
+    var stepBtn = t.closest('[data-step]');
+    if (stepBtn) {
+      var li = stepBtn.closest('.rv');
+      var it = findReview(li.dataset.id);
+      if (!it) return;
+      it.qty = Math.max(1, Math.min(999, it.qty + Number(stepBtn.dataset.step)));
+      li.querySelector('.qty').textContent = it.qty;
+      return;
+    }
+
+    var delBtn = t.closest('[data-del]');
+    if (delBtn) {
+      var li2 = delBtn.closest('.rv');
+      review.items = review.items.filter(function (x) { return x.id !== li2.dataset.id; });
+      li2.remove();
+      $('reviewSave').textContent = countIncluded() + '개 목록에 추가';
+      if (!review.items.length) closeReview();
+      return;
+    }
+  });
+
+  $('review').addEventListener('input', function (e) {
+    var t = e.target;
+    var li = t.closest('.rv');
+    if (!li) return;
+    var it = findReview(li.dataset.id);
+    if (!it) return;
+    if (t.dataset.role === 'name') { it.name = t.value; }
+    if (t.dataset.role === 'expiry') { it.expiry = t.value || null; updateDday(li, it); }
+  });
+
+  $('review').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.role !== 'include') return;
+    var li = t.closest('.rv');
+    var it = findReview(li.dataset.id);
+    if (!it) return;
+    it.include = t.checked;
+    li.classList.toggle('off', !it.include);
+    if (review.mode === 'add') {
+      $('reviewSave').textContent = countIncluded() + '개 목록에 추가';
+    }
+  });
+
+  function countIncluded() {
+    return review.items.filter(function (x) {
+      return x.include !== false && String(x.name || '').trim();
+    }).length;
+  }
+
+  $('reviewDelete').addEventListener('click', function () {
+    var id = review.editId;
+    closeReview();
+    state.items = state.items.filter(function (x) { return x.id !== id; });
+    render();
+    toast('삭제했어요');
+  });
+
+  $('reviewSave').addEventListener('click', function () {
+    var cleaned = review.items.filter(function (x) {
+      return x.include !== false && String(x.name || '').trim();
+    }).map(function (x) {
+      return {
+        id: x.id,
+        name: String(x.name).trim().slice(0, 40),
+        emoji: x.emoji || '🧊',
+        qty: Math.max(1, parseInt(x.qty, 10) || 1),
+        unit: x.unit || '개',
+        expiry: x.expiry || null,
+        note: x.note || ''
+      };
+    });
+    if (!cleaned.length) { toast('추가할 항목을 하나 이상 남겨주세요'); return; }
+
+    if (review.mode === 'edit') {
+      var target = state.items.find(function (x) { return x.id === review.editId; });
+      if (target) {
+        var c = cleaned[0];
+        target.name = c.name; target.qty = c.qty; target.expiry = c.expiry; target.unit = c.unit;
+        target.emoji = emojiFor(c.name);
+      }
+      closeReview();
+      render();
+      toast('수정했어요');
+      return;
+    }
+
+    var added = 0, merged = 0;
+    cleaned.forEach(function (it) {
+      var key = it.name.replace(/\s+/g, '').toLowerCase() + '|' + it.unit;
+      var exist = state.items.find(function (x) {
+        return x.name.replace(/\s+/g, '').toLowerCase() + '|' + x.unit === key;
+      });
+      if (exist) {
+        exist.qty = Math.min(999, exist.qty + it.qty);
+        if (it.expiry && (!exist.expiry || it.expiry < exist.expiry)) exist.expiry = it.expiry;
+        merged++;
+      } else {
+        state.items.push(it);
+        added++;
+      }
+    });
+    closeReview();
+    render();
+    toast(merged ? added + '개 추가 · ' + merged + '개는 기존 항목에 합쳤어요' : added + '개 추가했어요');
+  });
+
+  /* ---------------- 목록 이벤트 ---------------- */
+  listEl.addEventListener('click', function (e) {
+    var li = e.target.closest('.row');
+    if (!li) return;
+    var it = state.items.find(function (x) { return x.id === li.dataset.id; });
+    if (!it) return;
+
+    var stepBtn = e.target.closest('[data-step]');
+    if (stepBtn) {
+      var next = it.qty + Number(stepBtn.dataset.step);
+      if (next < 1) {
+        if (!confirm('"' + it.name + '" 항목을 삭제할까요?')) return;
+        state.items = state.items.filter(function (x) { return x.id !== it.id; });
+      } else {
+        it.qty = Math.min(999, next);
+      }
+      render();
+      return;
+    }
+
+    if (e.target.closest('[data-edit]')) {
+      review.editId = it.id;
+      openReview([{
+        id: it.id, name: it.name, emoji: it.emoji, qty: it.qty,
+        unit: it.unit, expiry: it.expiry, note: it.note, include: true
+      }], 'edit');
+    }
+  });
+
+  /* ---------------- 직접 추가 ---------------- */
+  var addForm = $('addForm');
+  $('addToggle').addEventListener('click', function () {
+    addForm.hidden = !addForm.hidden;
+    if (!addForm.hidden) $('addName').focus();
+  });
+  $('addCancel').addEventListener('click', function () {
+    addForm.hidden = true;
+    addForm.reset();
+    $('addQty').value = 1;
+  });
+  addForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('addName').value.trim();
+    if (!name) return;
+    var qty = Math.max(1, Math.min(999, parseInt($('addQty').value, 10) || 1));
+    var expiry = $('addExpiry').value || null;
+    state.items.push({
+      id: uid(),
+      name: name.slice(0, 40),
+      emoji: emojiFor(name),
+      qty: qty,
+      unit: '개',
+      expiry: expiry,
+      note: '직접 추가'
+    });
+    addForm.reset();
+    $('addQty').value = 1;
+    addForm.hidden = true;
+    render();
+    toast('추가했어요');
+  });
+
+  /* ---------------- 사진 선택 ---------------- */
+  $('cameraBtn').addEventListener('click', function () { $('cameraInput').click(); });
+  $('albumBtn').addEventListener('click', function () { $('albumInput').click(); });
+  $('cameraInput').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    handleFile(f);
+  });
+  $('albumInput').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    handleFile(f);
+  });
+
+  /* 드래그 앤 드롭 (데스크톱) */
+  ['dragover', 'drop'].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if (ev === 'drop' && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+  });
+
+  /* ESC 닫기 */
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !$('review').hidden) closeReview();
+  });
+
+  /* ---------------- 시작 ---------------- */
+  state.items = load();
+  render();
+  checkHealth();
+})();
+</script>
+</body>
+</html>
